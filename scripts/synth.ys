@@ -1,1 +1,29 @@
+#=============================================================================
+# Yosys RTL Synthesis Script for uart_top (SKY130 HD Standard Cell Library)
+# Usage: PDK_ROOT=/path/to/sky130A yosys -s scripts/synth.ys
+#=============================================================================
+read_verilog rtl/baud_gen.v
+read_verilog rtl/uart_tx.v
+read_verilog rtl/uart_rx.v
+read_verilog rtl/uart_top.v
 
+hierarchy -check -top uart_top
+
+# High-level synthesis & FSM optimization
+proc
+opt
+fsm
+opt
+memory
+opt
+techmap
+opt
+
+# Map flip-flops & combinational logic to SKY130 HD standard cells
+dfflibmap -liberty $::env(PDK_ROOT)/libs.ref/sky130_fd_sc_hd/lib/sky130_fd_sc_hd__tt_025C_1v80.lib
+abc -D 20000 -liberty $::env(PDK_ROOT)/libs.ref/sky130_fd_sc_hd/lib/sky130_fd_sc_hd__tt_025C_1v80.lib
+opt_clean -purge
+
+# Print synthesis statistics & write gate-level netlist
+stat -liberty $::env(PDK_ROOT)/libs.ref/sky130_fd_sc_hd/lib/sky130_fd_sc_hd__tt_025C_1v80.lib
+write_verilog -noattr reports/uart_top_synth.v
